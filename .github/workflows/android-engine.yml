@@ -69,6 +69,8 @@ jobs:
           # conditions' curve slots, which the port must not re-derive by hand.
           python3 ../probe/patches/apply_probe2.py .
           python3 ../probe/patches/apply_spectral_probe.py Sources/FotufilmCore/SpectralModel.swift
+          # The kernel configuration per (stock, medium): a medium's calibration is in it.
+          python3 ../probe/patches/apply_config_dump.py Sources/FotufilmCore/FilmEngine.swift
           git status --short | head -20
 
       - name: build spectral-probe
@@ -105,6 +107,20 @@ jobs:
               || echo "FAILED $tag"
           done
           ls -la /tmp/out | head -20
+          du -sh /tmp/out
+          # **The two media that have no print material.** Their configuration is the whole
+          # calibration -- a Digital Reference skeleton borrowed for `.negative` renders
+          # 128/95/76 where the engine gives 128/81/58 -- so each stock gets its own, dumped by
+          # the same hook the other twelve came from.
+          for paper in negative cineon-log; do
+            for json in Sources/FotufilmCore/Stocks/*.json; do
+              stock=$(basename "$json" .json)
+              FOTUFILM_BAKE_DIR=/tmp/out "$BIN/spectral-probe" "$stock" "$paper" \
+                "/tmp/out/${stock}__${paper}" >/dev/null 2>&1 || echo "FAILED $stock $paper"
+            done
+            echo "configs for $paper: $(ls /tmp/out/config-*-$paper.f32 2>/dev/null | wc -l)"
+          done
+          ls /tmp/out/config-*.f32 | wc -l
           du -sh /tmp/out
 
       - name: dump camera profiles and push conditions
