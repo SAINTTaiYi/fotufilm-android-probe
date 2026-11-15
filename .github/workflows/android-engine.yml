@@ -68,6 +68,8 @@ jobs:
           # Replaces that CLI with one that can also dump the camera matrices and the push
           # conditions' curve slots, which the port must not re-derive by hand.
           python3 ../probe/patches/apply_probe2.py .
+          # The kernel configuration per (stock, medium), straight out of the invocation.
+          python3 ../probe/patches/apply_config_probe.py .
           python3 ../probe/patches/apply_spectral_probe.py Sources/FotufilmCore/SpectralModel.swift
           git status --short | head -20
 

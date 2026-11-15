@@ -61,40 +61,6 @@ if let paperOutput = tables.paperOutput {
     dump(paperOutput, "paper.f32")
 }
 
-// **The kernel configuration.** The three tables are what a render reads; the configuration is
-// what the medium is *calibrated* to -- exposure gain, mid points, tone grid -- and a medium with
-// no print material has no other way to be measured: `.negative` on a Digital Reference skeleton
-// renders 128/95/76 where the engine gives 128/81/58. Written here rather than at render time
-// because these two media time nothing: what the invocation holds is the whole calibration.
-var options = FotufilmEngine.Options()
-options.paper = paper
-// Measured only: `bindsFilmGrain: false` skips the eighteen-second grain population, which writes
-// nothing but the film-tile block (the app renders these media with grain mode 0).
-// **675x900, the size the app's skeletons are baked at.** The configuration carries the frame's
-// pixel slots, and the host resolves them against a `physio-<w>x<h>.txt` that must match the size
-// the configuration was built for; baking at another size would need a physics file no medium has.
-if let invocation = try? FilmEngineInvocation(validating: stock, options: options,
-                                              width: 675, height: 900,
-                                              bindsFilmGrain: false) {
-    let handle = stock.name.replacingOccurrences(of: " ", with: "-")
-        .replacingOccurrences(of: "/", with: "-")
-    let stem = (outDir as NSString).appendingPathComponent("config-\(handle)-\(paper.id)")
-    var bytes = [UInt8]()
-    bytes.reserveCapacity(invocation.configuration.count * 4)
-    for value in invocation.configuration {
-        var bits = value.bitPattern.littleEndian
-        withUnsafeBytes(of: &bits) { bytes.append(contentsOf: $0) }
-    }
-    try? Data(bytes).write(to: URL(fileURLWithPath: stem + ".f32"))
-    // The mask and the seed travel with it: the kernel's stage selection is not derivable from
-    // the configuration, and a host that guesses it develops a different picture.
-    try? "feature_mask=\(invocation.featureMask)\nseed=\(invocation.seed)\n"
-        .write(toFile: stem + ".meta.txt", atomically: true, encoding: .utf8)
-    print("config \(invocation.configuration.count) floats, mask 0x\(String(invocation.featureMask, radix: 16))")
-} else {
-    FileHandle.standardError.write(Data("config: invocation failed\n".utf8))
-}
-
 print("""
 stock=\(stock.name) id=\(stockID) paper=\(paperID) dim=\(tables.exposure.dimension) \
 exposure=\(tables.exposure.values.count) film=\(tables.filmOutput.values.count) \
