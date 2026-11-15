@@ -61,6 +61,24 @@ if let paperOutput = tables.paperOutput {
     dump(paperOutput, "paper.f32")
 }
 
+// **The kernel configuration, when a bake directory is set.** The three tables are what a render
+// reads; the configuration is what the medium is *calibrated* to -- exposure gain, mid points,
+// tone grid -- and it is written by the hook `apply_config_dump.py` installs in
+// `FilmEngineInvocation.init`. A medium with no print material has no other way to be measured:
+// `.negative` on a Digital Reference skeleton renders 128/95/76 where the engine gives 128/81/58.
+if ProcessInfo.processInfo.environment["FOTOFILM_BAKE_DIR"] != nil {
+    var options = FotufilmEngine.Options()
+    options.paper = paper
+    // Measured only: `bindsFilmGrain: false` skips the eighteen-second grain population, which
+    // writes nothing but the film-tile block (the app renders these media with grain mode 0).
+    let invocation = try? FilmEngineInvocation(validating: stock, options: options,
+                                               width: 300, height: 400,
+                                               bindsFilmGrain: false)
+    if invocation == nil {
+        FileHandle.standardError.write(Data("config: invocation failed\n".utf8))
+    }
+}
+
 print("""
 stock=\(stock.name) id=\(stockID) paper=\(paperID) dim=\(tables.exposure.dimension) \
 exposure=\(tables.exposure.values.count) film=\(tables.filmOutput.values.count) \
