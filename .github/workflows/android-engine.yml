@@ -110,15 +110,19 @@ jobs:
           # calibration -- a Digital Reference skeleton borrowed for `.negative` renders
           # 128/95/76 where the engine gives 128/81/58 -- so each stock gets its own, dumped by
           # the same hook the other twelve came from.
+          rm -f /tmp/cfg_err.log
           for paper in negative cineon-log; do
             for json in Sources/FotufilmCore/Stocks/*.json; do
               stock=$(basename "$json" .json)
               FOTUFILM_BAKE_DIR=/tmp/out "$BIN/spectral-probe" "$stock" "$paper" \
-                "/tmp/out/${stock}__${paper}" >/dev/null 2>&1 || echo "FAILED $stock $paper"
+                "/tmp/out/${stock}__${paper}" >/dev/null 2>>/tmp/cfg_err.log \
+                || echo "FAILED $stock $paper"
             done
-            echo "configs for $paper: $(ls /tmp/out/config-*-$paper.f32 2>/dev/null | wc -l)"
+            echo "configs for $paper: $(find /tmp/out -name "config-*-$paper.f32" | wc -l)"
           done
-          ls /tmp/out/config-*.f32 | wc -l
+          echo "--- first 20 lines of stderr ---"
+          head -20 /tmp/cfg_err.log
+          find /tmp/out -name 'config-*.f32' | wc -l
           du -sh /tmp/out
 
       - name: dump camera profiles and push conditions
