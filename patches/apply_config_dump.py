@@ -31,6 +31,10 @@ DUMP = r'''        if let directory = ProcessInfo.processInfo.environment["FOTUF
                 withUnsafeBytes(of: &bits) { bytes.append(contentsOf: $0) }
             }
             try? Data(bytes).write(to: URL(fileURLWithPath: path))
+            // The mask and the seed travel with it: the kernel's stage selection is not derivable
+            // from the configuration, and a host that guesses it develops a different picture.
+            let meta = "feature_mask=\(featureMask)\nseed=\(seed)\n"
+            try? meta.write(toFile: path + ".meta.txt", atomically: true, encoding: .utf8)
         }
 '''
 
