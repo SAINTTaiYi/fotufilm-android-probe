@@ -70,8 +70,11 @@ var options = FotufilmEngine.Options()
 options.paper = paper
 // Measured only: `bindsFilmGrain: false` skips the eighteen-second grain population, which writes
 // nothing but the film-tile block (the app renders these media with grain mode 0).
+// **675x900, the size the app's skeletons are baked at.** The configuration carries the frame's
+// pixel slots, and the host resolves them against a `physio-<w>x<h>.txt` that must match the size
+// the configuration was built for; baking at another size would need a physics file no medium has.
 if let invocation = try? FilmEngineInvocation(validating: stock, options: options,
-                                              width: 300, height: 400,
+                                              width: 675, height: 900,
                                               bindsFilmGrain: false) {
     let handle = stock.name.replacingOccurrences(of: " ", with: "-")
         .replacingOccurrences(of: "/", with: "-")
