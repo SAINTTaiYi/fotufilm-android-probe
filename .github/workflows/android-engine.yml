@@ -15,9 +15,11 @@ on:
 
 env:
   FOTUFILM_REPO: DhaliwalX/fotufilm-engine
-  # The tree this probe was written against. Moving it means re-reading the
-  # build scripts, not just bumping a number.
-  FOTUFILM_REF: b9049f3e8897a51ab8f917edb39f023cb340d2e2
+  # The tree this probe was written against. Bumped 2026-12-02 from b9049f3e
+  # (2026-11-10) to af32f957 (2026-12-01): schema v4 stock chemistry (#352),
+  # #343/#353/#354/#355/#356/#358. The seven patches still apply; the config
+  # layout only appends (18281 -> 18532 floats), old offsets unchanged.
+  FOTUFILM_REF: af32f9573410fab68141bf099403ad2f8980b0e7
   # v22.0.0.dev0-408; tools/desktop-build-config.sh's five Vulkan patches apply
   # to this pin and nothing else.
   HALIDE_PIN: 58868f0c7106f8e1214c8ae14f55e3157659b8e0
