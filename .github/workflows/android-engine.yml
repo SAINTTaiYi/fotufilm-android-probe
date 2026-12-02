@@ -73,6 +73,9 @@ jobs:
           # The kernel configuration per (stock, medium), straight out of the invocation.
           python3 ../probe/patches/apply_config_probe.py .
           python3 ../probe/patches/apply_spectral_probe.py Sources/FotufilmCore/SpectralModel.swift
+          # The millimetre figures the host re-folds at another frame size. The build job applies
+          # this too; without it here the dumped configs come without their physio file.
+          python3 ../probe/patches/apply_swift_physics_dump.py Sources/FotufilmCore/FilmEngine.swift
           git status --short | head -20
 
       - name: build spectral-probe
@@ -90,43 +93,27 @@ jobs:
           cd src
           BIN=$(swift build -c release --product spectral-probe --show-bin-path)
           mkdir -p /tmp/out
-          # c200 and acros100 are the controls: both already agree to 1e-6.
-          for pair in \
-            "c200 screen" \
-            "provia100f screen" \
-            "acros100 screen" \
-            "cinestill400d screen" \
-            "instaxmini screen" \
-            "c200 vision-2383" \
-            "provia100f ilfochrome-cps-1k" \
-            "c200 ektacolor-edge" \
-          ; do
-            set -- $pair
-            stock=$1; paper=$2
-            tag="${stock}__${paper}"
-            echo "== $tag"
-            FOTUFILM_BAKE_DIR=/tmp/out "$BIN/spectral-probe" "$stock" "$paper" "/tmp/out/$tag" \
-              || echo "FAILED $tag"
-          done
-          ls -la /tmp/out | head -20
-          du -sh /tmp/out
-          # **The two media that have no print material.** Their configuration is the whole
-          # calibration -- a Digital Reference skeleton borrowed for `.negative` renders
-          # 128/95/76 where the engine gives 128/81/58 -- so each stock gets its own, dumped by
-          # the same hook the other twelve came from.
+          # **Every medium the app can put a frame on**, times every stock: the host ships one
+          # skeleton per (stock, medium), and a medium it has no config for falls back to a
+          # different calibration. 47 x 12 = 564 invocations; each one is a configuration
+          # construction, not a render.
+          MEDIA="agfa-cp30 cineon-log crystal-archive ektacolor-edge endura-premier eterna-cp eterna-cp-3521xd exr-5386 negative screen vision-2383 vision-2393"
           rm -f /tmp/cfg_err.log
-          for paper in negative cineon-log; do
+          for medium in $MEDIA; do
+            n=0
             for json in Sources/FotufilmCore/Stocks/*.json; do
               stock=$(basename "$json" .json)
-              FOTUFILM_BAKE_DIR=/tmp/out "$BIN/spectral-probe" "$stock" "$paper" \
-                "/tmp/out/${stock}__${paper}" >/dev/null 2>>/tmp/cfg_err.log \
-                || echo "FAILED $stock $paper"
+              FOTUFILM_BAKE_DIR=/tmp/out "$BIN/spectral-probe" "$stock" "$medium" \
+                "/tmp/out/${stock}__${medium}" >/dev/null 2>>/tmp/cfg_err.log \
+                || echo "FAILED $stock $medium"
+              n=$((n+1))
             done
-            echo "configs for $paper: $(find /tmp/out -name "config-*-$paper.f32" | wc -l)"
+            echo "$medium: $n configs, $(find /tmp/out -path "*__${medium}/config-*.f32" | wc -l) files"
           done
           echo "--- first 20 lines of stderr ---"
           head -20 /tmp/cfg_err.log
-          find /tmp/out -name 'config-*.f32' | wc -l
+          echo "configs: $(find /tmp/out -name 'config-*.f32' | wc -l)"
+          echo "physio:  $(find /tmp/out -name 'physio-*.txt' | wc -l)"
           du -sh /tmp/out
 
       - name: dump camera profiles and push conditions
