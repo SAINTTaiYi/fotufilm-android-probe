@@ -400,7 +400,10 @@ jobs:
                    'fotufilm_halide_develop', 'fotufilm_halide_print',
                    'fotufilm_halide_process', 'fotufilm_halide_process_strip',
                    'fotufilm_halide_process_tile', 'fotufilm_halide_process_tile_with_exposure',
-                   'fotufilm_halide_process_region']
+                   'fotufilm_halide_process_region',
+                   # v4 (#352) adds a tenth shared entry point; without the rename the two
+                   # shims collide at link (duplicate symbol fotufilm_halide_set_extra_donor_lut).
+                   'fotufilm_halide_set_extra_donor_lut']
           renames = ' '.join('-D' + n + '=' + n + '_gpu' for n in names)
 
           p = 'tools/build-android-engine.sh'
