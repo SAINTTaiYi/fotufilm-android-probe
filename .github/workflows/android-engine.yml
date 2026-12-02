@@ -19,7 +19,7 @@ env:
   # (2026-11-10) to af32f957 (2026-12-01): schema v4 stock chemistry (#352),
   # #343/#353/#354/#355/#356/#358. The seven patches still apply; the config
   # layout only appends (18281 -> 18532 floats), old offsets unchanged.
-  FOTUFILM_REF: af32f9573410fab68141bf099403ad2f8980b0e7
+  FOTUFILM_REF: 822112e23dbad6a3a12f52b2aecfb0a2c7c5ee7a
   # v22.0.0.dev0-408; tools/desktop-build-config.sh's five Vulkan patches apply
   # to this pin and nothing else.
   HALIDE_PIN: 58868f0c7106f8e1214c8ae14f55e3157659b8e0
@@ -97,7 +97,7 @@ jobs:
           # skeleton per (stock, medium), and a medium it has no config for falls back to a
           # different calibration. 47 x 12 = 564 invocations; each one is a configuration
           # construction, not a render.
-          MEDIA="agfa-cp30 cineon-log crystal-archive ektacolor-edge endura-premier eterna-cp eterna-cp-3521xd exr-5386 negative screen vision-2383 vision-2393"
+          MEDIA="agfa-cp30 cineon-log crystal-archive ektacolor-edge endura-premier eterna-cp eterna-cp-3521xd exr-5386 ilfochrome-clm-1k ilfochrome-cps-1k negative screen vision-2383 vision-2393"
           rm -f /tmp/cfg_err.log
           for medium in $MEDIA; do
             n=0
