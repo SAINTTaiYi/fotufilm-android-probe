@@ -103,7 +103,11 @@ jobs:
             n=0
             for json in Sources/FotufilmCore/Stocks/*.json; do
               stock=$(basename "$json" .json)
-              FOTUFILM_BAKE_DIR=/tmp/out "$BIN/spectral-probe" "$stock" "$medium" \
+              # **The physio file is per (stock, medium) too.** The harness writes it beside
+              # FOTUFILM_BAKE_DIR, so pointing that at the call's own directory is what keeps
+              # 564 calibrations from overwriting one another.
+              FOTUFILM_BAKE_DIR="/tmp/out/${stock}__${medium}" \
+                "$BIN/spectral-probe" "$stock" "$medium" \
                 "/tmp/out/${stock}__${medium}" >/dev/null 2>>/tmp/cfg_err.log \
                 || echo "FAILED $stock $medium"
               n=$((n+1))
